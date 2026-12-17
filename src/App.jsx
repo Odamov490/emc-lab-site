@@ -11,7 +11,7 @@ import Login from "./pages/Login"; // login sahifang
 const NAV = [
   { href: "#about", label: { uz: "Biz haqimizda", ru: "О нас" } },
   { href: "#services", label: { uz: "Xizmatlar", ru: "Услуги" } },
-  { href: "#equipment", label: { uz: "Jihozlar", ru: "Оборудование" } },
+  // { href: "#equipment", label: { uz: "Jihozlar", ru: "Оборудование" } },
  // { href: "#accreditation", label: { uz: "Akkreditatsiya", ru: "Аккредитация" } },
   { href: "#gallery", label: { uz: "Galereya", ru: "Галерея" } },
   //{ href: "#excursion", label: { uz: "Ekskursiya", ru: "Экскурсия" } },
@@ -3200,14 +3200,14 @@ useEffect(() => {
 
         
 
-        {/* EQUIPMENT */}
-        <Section id="equipment" title={lang==="uz" ? "Jihozlar" : "Оборудование"} subtitle={lang==="uz" ? "Asosiy o‘lchash va sinov kompleksi" : "Основной комплекс измерений и испытаний"}>
+        {/* EQUIPMENT (vaqtincha nofaol) */}
+        {/* <Section id="equipment" title={lang==="uz" ? "Jihozlar" : "Оборудование"} subtitle={lang==="uz" ? "Asosiy o‘lchash va sinov kompleksi" : "Основной комплекс измерений и испытаний"}>
           <div className="grid grid_cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {EQUIPMENT.map((eq, i) => (
               <EquipmentCard key={i} eq={eq} onOpenLightbox={openLightbox} />
             ))}
           </div>
-        </Section>
+        </Section> */}
 
         {/* ACCREDITATION CTA */}
         <div id="accreditation" className="mx-auto max-w-7xl px-4 scroll-mt-24">
@@ -3546,13 +3546,13 @@ useEffect(() => {
         lang={lang}
       />
 
-      {/* NEW: EQUIPMENT MODAL */}
-      <EquipmentDetailsModal
+      {/* NEW: EQUIPMENT MODAL (vaqtincha nofaol) */}
+      {/* <EquipmentDetailsModal
         open={openEquipModal}
         onClose={closeEquip}
         equipment={selectedEquip}
         lang={lang}
-      />
+      /> */}
     </div>
   );
 }
