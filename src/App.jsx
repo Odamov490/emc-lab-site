@@ -2773,7 +2773,9 @@ function EMCLabUltra() {
   const [sending, setSending] = useState(false);
   const [active, setActive] = useState("about");
   const [scrollProgress, setScrollProgress] = useState(0);
-const navigate = useNavigate();
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
   // Lightbox
   const [lbOpen, setLbOpen] = useState(false);
   const [lbImages, setLbImages] = useState([]);
@@ -2811,7 +2813,7 @@ const navigate = useNavigate();
 
   
 
-  // progress bar
+  // progress bar + header shadow
   useEffect(() => {
     const onScroll = () => {
       const doc = document.documentElement;
@@ -2819,11 +2821,22 @@ const navigate = useNavigate();
       const height = doc.scrollHeight - doc.clientHeight;
       const pct = height > 0 ? (scrollTop / height) * 100 : 0;
       setScrollProgress(pct);
+      setScrolled(scrollTop > 16);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // close mobile menu on Escape
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileMenuOpen]);
 
   // scrollspy
 useEffect(() => {
@@ -2876,79 +2889,236 @@ useEffect(() => {
 
       <div className="min-h-screen bg-gradient-to-b from-white to-slate-50 text-gray-900 dark:from-slate-950 dark:to-slate-900 dark:text-slate-100 selection:bg-sky-200/50">
         {/* TOP BAR */}
-        <div className="border-b border-black/10 dark:border-white/10 bg-white/60 dark:bg-white/5 backdrop-blur">
-          <div className="mx-auto max-w-7xl px-4 py-2 flex items-center justify-between text-xs">
-          <div className="w-full overflow-hidden bg-yellow-50 border border-yellow-300 rounded-xl">
-  <div className="whitespace-nowrap animate-marquee py-2 text-sm text-yellow-800 font-medium">
-   ⚠️Sayt hozir TEST rejimida ishlamoqda. Ushbu platforma hozircha hech qanday tashkilotga rasman tegishli emas. Saytda joylashtirilgan ma’lumotlar sinov xarakteriga ega bo‘lib, istalgan vaqtda yangilanishi yoki o‘zgartirilishi mumkin.
-  </div>
-</div>
-
-            
-          
-
-
+        <div className="border-b border-amber-200/70 bg-amber-50/90 dark:bg-amber-950/30 dark:border-amber-500/20">
+          <div className="mx-auto max-w-7xl px-4 py-1.5">
+            <div className="w-full overflow-hidden rounded-full bg-amber-100/70 dark:bg-amber-900/30 border border-amber-300/60 dark:border-amber-500/30 px-3">
+              <div className="whitespace-nowrap animate-marquee py-1 text-xs sm:text-[13px] text-amber-900 dark:text-amber-200 font-medium">
+                ⚠️ Sayt hozir TEST rejimida ishlamoqda. Ushbu platforma hozircha hech qanday tashkilotga rasman tegishli emas. Saytda joylashtirilgan ma’lumotlar sinov xarakteriga ega bo‘lib, istalgan vaqtda yangilanishi yoki o‘zgartirilishi mumkin.
+              </div>
+            </div>
           </div>
         </div>
 
         {/* NAV */}
-        <header className="sticky top-0 z-40 border-b border-black/10 dark:border-white/10 bg-slate-50/90 dark:bg-slate-800/50 backdrop-blur">
-          <div className="mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
+        <header
+          className={`sticky top-0 z-40 transition-all duration-300 border-b ${
+            scrolled
+              ? "bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-slate-200/80 dark:border-white/10 shadow-[0_8px_30px_rgb(2,132,199,0.08)]"
+              : "bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border-black/5 dark:border-white/10"
+          }`}
+        >
+          <div className="mx-auto max-w-7xl px-4 h-16 flex items-center justify-between gap-3">
+            {/* Brand */}
             <a
               href="#top"
-              onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-              className="flex items-center gap-3"
+              onClick={(e) => {
+                e.preventDefault();
+                setMobileMenuOpen(false);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="group flex items-center gap-2.5 shrink-0"
             >
-            <img
-  src="/favicon.png"
-  alt="EMC Lab"
-  className="h-9 w-9 rounded-2xl object-cover ring-2 ring-white/60"
-/>
-
-              <span className="font-semibold">EMC Lab</span>
+              <div className="relative p-0.5 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-400 shadow-sm group-hover:shadow-md group-hover:shadow-sky-500/20 transition">
+                <img
+                  src="/favicon.png"
+                  alt="EMC Lab"
+                  className="h-9 w-9 rounded-[14px] object-cover bg-white"
+                />
+              </div>
+              <div className="leading-tight">
+                <div className="font-bold text-base tracking-tight text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-cyan-300 transition-colors">
+                  EMC Lab
+                </div>
+                <div className="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-sky-600/85 dark:text-cyan-400/80">
+                  ISO/IEC 17025
+                </div>
+              </div>
             </a>
 
-            <nav className="hidden md:flex items-center gap-7">
-              {NAV.map((n) => (
-                <a
-                  key={n.href}
-                  href={n.href}
-                  className={`text-sm font-medium hover:opacity-80 relative after:absolute after:-bottom-2 after:left-0 after:h-0.5 after:rounded-full after:bg-cyan-500 after:transition-all ${
-                    active === n.href.replace('#','') ? 'after:w-full text-cyan-600 dark:text-cyan-300' : 'after:w-0'
-                  }`}
-                  aria-current={active === n.href.replace('#','') ? 'page' : undefined}
-                >
-                
-                  {lang==="uz" ? n.label.uz : n.label.ru}
-                </a>
-              ))}
+            {/* Desktop Navigation */}
+            <nav className="hidden lg:flex items-center gap-2 min-w-0" aria-label="Asosiy menyu">
+              <div className="flex items-center gap-0.5 rounded-full bg-slate-100/85 dark:bg-slate-800/80 border border-slate-200/70 dark:border-white/10 p-1">
+                {NAV.filter((n) => n.href.startsWith("#")).map((n) => {
+                  const id = n.href.slice(1);
+                  const isActive = active === id;
+                  return (
+                    <a
+                      key={n.href}
+                      href={n.href}
+                      onClick={() => setActive(id)}
+                      aria-current={isActive ? "page" : undefined}
+                      className={`px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-all duration-200 ${
+                        isActive
+                          ? "bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-300 shadow-sm ring-1 ring-black/5 dark:ring-white/10"
+                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5"
+                      }`}
+                    >
+                      {lang === "uz" ? n.label.uz : n.label.ru}
+                    </a>
+                  );
+                })}
+              </div>
+
+              {NAV.some((n) => !n.href.startsWith("#")) && (
+                <div className="h-5 w-px bg-slate-200 dark:bg-white/15 mx-0.5" aria-hidden="true" />
+              )}
+
+              <div className="flex items-center gap-1.5">
+                {NAV.filter((n) => !n.href.startsWith("#")).map((n) => (
+                  <a
+                    key={n.href}
+                    href={n.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(n.href);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap bg-sky-50/90 dark:bg-sky-900/30 text-sky-700 dark:text-cyan-200 border border-sky-200/80 dark:border-sky-500/30 hover:bg-sky-100 dark:hover:bg-sky-900/50 hover:border-sky-300 transition-all duration-200"
+                  >
+                    <span>{lang === "uz" ? n.label.uz : n.label.ru}</span>
+                    <span className="text-[11px] opacity-70" aria-hidden="true">↗</span>
+                  </a>
+                ))}
+              </div>
             </nav>
 
-  <div className="flex items-center gap-3">
-              <button onClick={() => setLang("uz")} className={`hover:underline ${lang === "uz" ? "font-semibold" : ""}`}>UZ</button>
-              <span className="text-gray-400">|</span>
-              <button onClick={() => setLang("ru")} className={`hover:underline ${lang === "ru" ? "font-semibold" : ""}`}>РУ</button>
-              <span className="mx-1" />
-      
-                 
+            {/* Right Actions */}
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Language Switcher */}
+              <div
+                className="inline-flex items-center rounded-full bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-white/10 p-0.5 text-xs"
+                role="group"
+                aria-label="Tilni tanlash"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLang("uz")}
+                  className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                    lang === "uz"
+                      ? "bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-300 shadow-sm"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+                  }`}
+                >
+                  UZ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang("ru")}
+                  className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                    lang === "ru"
+                      ? "bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-300 shadow-sm"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+                  }`}
+                >
+                  РУ
+                </button>
+              </div>
 
+              {/* Login Button */}
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-sky-600 to-cyan-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-sky-500/20 hover:shadow-lg hover:shadow-sky-500/30 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="w-4 h-4 opacity-90"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>{lang === "uz" ? "Kirish" : "Вход"}</span>
+              </button>
 
-
+              {/* Mobile Menu Button */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-expanded={mobileMenuOpen}
+                aria-label={mobileMenuOpen ? "Menyuni yopish" : "Menyuni ochish"}
+                className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+              >
+                {mobileMenuOpen ? (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                ) : (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+                  </svg>
+                )}
+              </button>
             </div>
-
-  <button
-    onClick={() => navigate("/login")}
-    className="ml-3 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 
-               text-white font-medium shadow-md hover:shadow-lg 
-               hover:scale-105 transform transition duration-200"
-  >
-    {lang === "uz" ? "Kirish" : "Вход"}
-  </button>
-
-
-
-
           </div>
+
+          {/* Mobile Dropdown Drawer */}
+          {mobileMenuOpen && (
+            <div className="lg:hidden border-t border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-xl">
+              <div className="mx-auto max-w-7xl px-4 py-4 space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  {NAV.filter((n) => n.href.startsWith("#")).map((n) => {
+                    const id = n.href.slice(1);
+                    const isActive = active === id;
+                    return (
+                      <a
+                        key={n.href}
+                        href={n.href}
+                        onClick={() => {
+                          setActive(id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`px-3.5 py-2.5 rounded-2xl text-sm font-medium transition ${
+                          isActive
+                            ? "bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-cyan-300 border border-sky-200 dark:border-sky-500/30"
+                            : "bg-slate-50/80 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-white/10 hover:bg-slate-100"
+                        }`}
+                      >
+                        {lang === "uz" ? n.label.uz : n.label.ru}
+                      </a>
+                    );
+                  })}
+                </div>
+
+                {NAV.some((n) => !n.href.startsWith("#")) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    {NAV.filter((n) => !n.href.startsWith("#")).map((n) => (
+                      <a
+                        key={n.href}
+                        href={n.href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setMobileMenuOpen(false);
+                          navigate(n.href);
+                        }}
+                        className="flex items-center justify-between px-4 py-2.5 rounded-2xl text-sm font-semibold bg-sky-50/90 dark:bg-sky-900/30 text-sky-700 dark:text-cyan-200 border border-sky-200/80 dark:border-sky-500/30"
+                      >
+                        <span>{lang === "uz" ? n.label.uz : n.label.ru}</span>
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-3 sm:hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate("/login");
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-600 to-cyan-500 text-white text-sm font-semibold shadow-md"
+                  >
+                    <span>{lang === "uz" ? "Kirish" : "Вход"}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </header>
 
         {/* HERO */}
