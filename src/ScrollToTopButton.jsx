@@ -42,13 +42,15 @@ export default function ScrollToTopButton({ offset = 300 }) {
         title="Tepaga chiqish"
         onClick={scrollToTop}
         onKeyDown={onKey}
-        className={`pointer-events-auto h-14 w-14 rounded-full shadow-lg border border-cyan-300/50
+        tabIndex={visible ? 0 : -1}
+        aria-hidden={!visible}
+        className={`h-14 w-14 rounded-full shadow-lg border border-cyan-300/50
           relative overflow-hidden
           bg-gradient-to-br from-sky-600 to-cyan-500 text-white
           flex items-center justify-center
           transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-cyan-300/50
           hover:-translate-y-1
-          ${visible ? "opacity-100 scale-100" : "opacity-0 scale-90"}
+          ${visible ? "pointer-events-auto opacity-100 scale-100" : "pointer-events-none opacity-0 scale-90"}
         `}
       >
         {/* Suv chayqalish qatlamlari */}
@@ -70,7 +72,7 @@ export default function ScrollToTopButton({ offset = 300 }) {
       </button>
 
       {/* Keyframes for ripple */}
-      <style jsx>{`
+      <style>{`
         @keyframes ripple {
           0% { transform: translateY(0); }
           50% { transform: translateY(-15%); }

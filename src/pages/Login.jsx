@@ -318,9 +318,9 @@ export default function Login() {
 
   // filters
   const [q, setQ] = useState("");
-  const [fPay, setFPay] = useState(t.all);
-  const [fFlow, setFFlow] = useState(t.all);
-  const [fRed, setFRed] = useState(t.all);
+  const [fPay, setFPay] = useState("ALL");
+  const [fFlow, setFFlow] = useState("ALL");
+  const [fRed, setFRed] = useState("ALL");
 
   // sorting
   const [sortKey, setSortKey] = useState("createdAt");
@@ -521,8 +521,23 @@ const logout = () => {
     }
     setUpdating(true);
     try {
+      const trimmedAppNum = editForm.appNum.trim();
+      if (trimmedAppNum !== editing.appNum) {
+        const dupQ = query(
+          collection(db, "applications"),
+          where("appNum", "==", trimmedAppNum),
+          limit(1)
+        );
+        const dupSnap = await getDocs(dupQ);
+        if (!dupSnap.empty) {
+          alert(t.duplicate);
+          setUpdating(false);
+          return;
+        }
+      }
       await updateDoc(doc(db, "applications", editing.id), {
         ...editForm,
+        appNum: trimmedAppNum,
         updatedAt: serverTimestamp(),
       });
       setEditing(null);
@@ -586,6 +601,17 @@ const logout = () => {
       return alert("To‘liq to‘ldiring.");
     setSavingEmp(true);
     try {
+      const dupEmpQ = query(
+        collection(db, "employees"),
+        where("username", "==", body.username.trim()),
+        limit(1)
+      );
+      const dupEmpSnap = await getDocs(dupEmpQ);
+      if (!dupEmpSnap.empty) {
+        alert("Bu login allaqachon mavjud.");
+        setSavingEmp(false);
+        return;
+      }
       await addDoc(collection(db, "employees"), {
         username: body.username.trim(),
         password: body.password.trim(),
@@ -657,9 +683,9 @@ const logout = () => {
         (a.note || "")
       ).toLowerCase();
       const okText = !debouncedQ || text.includes(debouncedQ.toLowerCase());
-      const okPay = fPay === t.all || a.pay === fPay;
-      const okFlow = fFlow === t.all || a.flow === fFlow;
-      const okRed = fRed === t.all || a.red === fRed;
+      const okPay = fPay === "ALL" || a.pay === fPay;
+      const okFlow = fFlow === "ALL" || a.flow === fFlow;
+      const okRed = fRed === "ALL" || a.red === fRed;
       return okText && okPay && okFlow && okRed;
     })
     .sort((a, b) => {
@@ -677,9 +703,10 @@ const logout = () => {
       return 0;
     });
   const pages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const safePage = Math.min(page, pages);
   const pageItems = filtered.slice(
-    (page - 1) * perPage,
-    (page - 1) * perPage + perPage
+    (safePage - 1) * perPage,
+    (safePage - 1) * perPage + perPage
   );
 
   /** ======= STAT ======= */
@@ -1278,8 +1305,11 @@ const logout = () => {
                         />
                       </label>
                       <button
+                        type="button"
                         className="rounded-xl border px-3 py-1.5 text-sm hover:bg-black/5"
                         onClick={() => {
+                          const esc = (v) =>
+                            `"${String(v ?? "").replace(/"/g, '""')}"`;
                           const header =
                             "appNum,org,product,client,pay,flow,red,note\n";
                           const body = filtered
@@ -1293,11 +1323,13 @@ const logout = () => {
                                 a.flow,
                                 a.red,
                                 a.note || "",
-                              ].join(",")
+                              ]
+                                .map(esc)
+                                .join(",")
                             )
                             .join("\n");
-                          const blob = new Blob([header + body], {
-                            type: "text/csv",
+                          const blob = new Blob(["\uFEFF" + header + body], {
+                            type: "text/csv;charset=utf-8",
                           });
                           const url = URL.createObjectURL(blob);
                           const a = document.createElement("a");
@@ -1334,7 +1366,7 @@ const logout = () => {
                       setPage(1);
                     }}
                   >
-                    <option>{t.all}</option>
+                    <option value="ALL">{t.all}</option>
                     {STATUS_TOLOV.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
@@ -1347,7 +1379,7 @@ const logout = () => {
                       setPage(1);
                     }}
                   >
-                    <option>{t.all}</option>
+                    <option value="ALL">{t.all}</option>
                     {STATUS_HOLAT.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
@@ -1360,7 +1392,7 @@ const logout = () => {
                       setPage(1);
                     }}
                   >
-                    <option>{t.all}</option>
+                    <option value="ALL">{t.all}</option>
                     {QIZIL_ZONA.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
@@ -1534,36 +1566,36 @@ const logout = () => {
                 {/* Pagination controls */}
                 <div className="mt-3 flex items-center justify-between text-sm">
                   <div>
-                    {page}/{pages}
+                    {safePage}/{pages}
                   </div>
                   <div className="flex gap-2">
                     <button
-                      disabled={page <= 1}
+                      disabled={safePage <= 1}
                       onClick={() => setPage(1)}
                       className="rounded border px-2 py-1 disabled:opacity-50"
                     >
                       «
                     </button>
                     <button
-                      disabled={page <= 1}
+                      disabled={safePage <= 1}
                       onClick={() =>
-                        setPage((p) => Math.max(1, p - 1))
+                        setPage((p) => Math.max(1, Math.min(p, pages) - 1))
                       }
                       className="rounded border px-2 py-1 disabled:opacity-50"
                     >
                       ‹
                     </button>
                     <button
-                      disabled={page >= pages}
+                      disabled={safePage >= pages}
                       onClick={() =>
-                        setPage((p) => Math.min(pages, p + 1))
+                        setPage((p) => Math.min(pages, Math.min(p, pages) + 1))
                       }
                       className="rounded border px-2 py-1 disabled:opacity-50"
                     >
                       ›
                     </button>
                     <button
-                      disabled={page >= pages}
+                      disabled={safePage >= pages}
                       onClick={() => setPage(pages)}
                       className="rounded border px-2 py-1 disabled:opacity-50"
                     >
@@ -1575,7 +1607,7 @@ const logout = () => {
 
               {/* EDIT MODAL */}
               {editing && (
-                <div className="fixed inset-0 bg-black/40 grid place-items-center p-4">
+                <div className="fixed inset-0 z-50 bg-black/40 grid place-items-center p-4">
                   <Card className="max-w-2xl w-full">
                     <div className="text-lg font-semibold mb-3">
                       {t.edit} — {editing.appNum}

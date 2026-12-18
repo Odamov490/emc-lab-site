@@ -50,7 +50,7 @@ const EQUIPMENT = [
   { name: "Ametek CDN-M216-10", desc: "Устройство связи/развязки", images: ["/lab/cdn216/1.jpeg", "/lab/cdn216/2.jpg"] },
 ];
 
-// 11 xodim
+// Xodimlar ro‘yxati
 const STAFF = [
   { name: "Xakimov Aziz", role: "Laboratoriya rahbari", img: "/staff/1.png" },
   { name: "Tillayev Anvar", role: "Boshliq o'rinbosari", img: "/staff/2.png" },
@@ -890,7 +890,7 @@ D — необратимое повреждение (недопустимо)
     `,
   },
 
- "ʻz MSt IEC 61000.4.11-2013": {
+ "Oʻz MSt IEC 61000.4.11-2013": {
     uz: `
 🔹 Bu sinov nima?
 
@@ -2440,7 +2440,7 @@ function Card({ children, className = "" }) {
 }
 
 /********************* LIGHTBOX (Gallery & Equipment) *********************/
-function Lightbox({ open, images, index, onClose, onPrev, onNext }) {
+function Lightbox({ open, images, index, onClose, onPrev, onNext, onSelect }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
@@ -2478,7 +2478,7 @@ function Lightbox({ open, images, index, onClose, onPrev, onNext }) {
                 key={i}
                 src={src}
                 alt=""
-                onClick={() => onNext(i - index)}
+                onClick={() => (onSelect ? onSelect(i) : onNext(i - index))}
                 className={`h-10 w-14 sm:h-12 sm:w-16 object-cover rounded-md cursor-pointer border ${
                   i === index ? "ring-2 ring-cyan-400 border-cyan-300" : "border-white/30 opacity-80 hover:opacity-100"
                 }`}
@@ -2897,7 +2897,7 @@ useEffect(() => {
             <a
               href="#top"
               onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-              className="flex items_center gap-3"
+              className="flex items-center gap-3"
             >
             <img
   src="/favicon.png"
@@ -3047,7 +3047,7 @@ useEffect(() => {
               </div>
 
               <div className="relative">
-                <Card className="aspect_[4/3] overflow-hidden shadow-xl ring-1 ring-black/5">
+                <Card className="aspect-[4/3] overflow-hidden shadow-xl ring-1 ring-black/5">
                   <img src="/hero/anechoic.jpg" alt="anechoic" className="h-full w-full object-cover md:scale-105" />
                 </Card>
                 <div className="absolute -bottom-6 -right-6 hidden sm:block">
@@ -3172,7 +3172,7 @@ useEffect(() => {
                       inline-flex items-center rounded-full px-3 py-1 bg-white text-gray-900 shadow-md
                       text-[11px] sm:text-xs
                       whitespace-nowrap truncate
-                      max-w-full sm:max-w_[45%] md:max-w_[55%] lg:max-w_[60%]
+                      max-w-full sm:max-w-[45%] md:max-w-[55%] lg:max-w-[60%]
                     "
                   >
                     {tst.code}
@@ -3202,7 +3202,7 @@ useEffect(() => {
 
         {/* EQUIPMENT (vaqtincha nofaol) */}
         {/* <Section id="equipment" title={lang==="uz" ? "Jihozlar" : "Оборудование"} subtitle={lang==="uz" ? "Asosiy o‘lchash va sinov kompleksi" : "Основной комплекс измерений и испытаний"}>
-          <div className="grid grid_cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {EQUIPMENT.map((eq, i) => (
               <EquipmentCard key={i} eq={eq} onOpenLightbox={openLightbox} />
             ))}
@@ -3217,7 +3217,7 @@ useEffect(() => {
                 <div className="text-sm/5 opacity-90">{lang==="uz" ? "Akkreditatsiya va doira" : "Аккредитация и область"}</div>
                 <div className="text-xl font-semibold">O’ZAK.SL.0309 • Oʼz DSt ISO/IEC 17025:2019 </div>
               </div>
-              <a href="#contact" className="rounded-xl bg-white/15 px-4 py-2 text-sm font-medium hover:bg_white/20">
+              <a href="#contact" className="rounded-xl bg-white/15 px-4 py-2 text-sm font-medium hover:bg-white/20">
                 {lang==="uz" ? "Hujjatlarni ko‘rish" : "Просмотреть документы"}
               </a>
             </div>
@@ -3280,7 +3280,7 @@ useEffect(() => {
         </Section>
 
         {/* TEAM */}
-        <Section id="team" title={lang==="uz" ? "Bizning jamoa" : "Наша команда"} subtitle={lang==="uz" ? "11 nafar tajribali mutaxassis" : "11 опытных специалистов"}>
+        <Section id="team" title={lang==="uz" ? "Bizning jamoa" : "Наша команда"} subtitle={lang==="uz" ? `${STAFF.length} nafar tajribali mutaxassis` : `${STAFF.length} опытных специалистов`}>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
             {STAFF.map((p, i) => (
               <Card key={i} className="p-5 text-center">
@@ -3308,7 +3308,7 @@ useEffect(() => {
       return (
         <Card key={c.key} className="p-0 overflow-hidden flex flex-col h-full">
           {/* Rasm */}
-          <div className="h-45 w-full overflow-hidden">
+          <div className="h-44 w-full overflow-hidden">
             <img
               src={c.image}
               alt={title}
@@ -3536,6 +3536,7 @@ useEffect(() => {
         onClose={closeLightbox}
         onPrev={() => prevLb(-1)}
         onNext={() => nextLb(1)}
+        onSelect={(i) => setLbIndex(i)}
       />
 
       {/* TEST MODAL */}

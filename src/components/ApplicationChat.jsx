@@ -56,7 +56,7 @@ function TextButton({ children, onClick, disabled }) {
 /**
  * Xabar turi bo‘yicha ko‘rinish
  */
-function MessageContent({ msg }) {
+function MessageContent({ msg, isMe = false }) {
   const { kind, text, fileUrl, fileName } = msg;
 
   if (kind === "image" && fileUrl) {
@@ -106,7 +106,9 @@ function MessageContent({ msg }) {
             href={fileUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-[11px] text-sky-100 underline"
+            className={`text-[11px] underline ${
+              isMe ? "text-sky-100" : "text-sky-600 hover:text-sky-800"
+            }`}
           >
             {fileName}
           </a>
@@ -173,7 +175,9 @@ export default function ApplicationChat({ me }) {
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const lastMessageRef = useRef(null);
+  const lastChatKeyRef = useRef(null);
   const toastTimeoutRef = useRef(null);
+  const unmountedRef = useRef(false);
 
   // Voice recording
   const mediaRecorderRef = useRef(null);
@@ -480,13 +484,13 @@ export default function ApplicationChat({ me }) {
       await addDoc(colRef, msgBody);
       setMessageText("");
       setReplyTo(null);
-      e.target.value = "";
       setUploadInfo("Yuklandi: " + file.name);
       setTimeout(() => setUploadInfo(""), 1500);
     } catch (err) {
       console.error("file upload error:", err);
       alert("Fayl yuklashda xato!");
     } finally {
+      e.target.value = "";
       setUploading(false);
     }
   };
@@ -629,7 +633,7 @@ export default function ApplicationChat({ me }) {
           const blob = new Blob(chunksRef.current, { type: "audio/webm" });
           chunksRef.current = [];
           stream.getTracks().forEach((t) => t.stop());
-          if (blob.size > 0) {
+          if (!unmountedRef.current && blob.size > 0) {
             await uploadVoiceBlob(blob);
           }
         } catch (err) {
@@ -691,7 +695,7 @@ export default function ApplicationChat({ me }) {
         try {
           const blob = new Blob(chunks, { type: "video/webm" });
           stream.getTracks().forEach((t) => t.stop());
-          if (blob.size > 0) {
+          if (!unmountedRef.current && blob.size > 0) {
             await uploadCircleVideoBlob(blob);
           }
         } catch (err) {
@@ -744,7 +748,9 @@ export default function ApplicationChat({ me }) {
   }, [videoRecording]);
 
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       if (recordIntervalRef.current) clearInterval(recordIntervalRef.current);
       if (
         mediaRecorderRef.current &&
@@ -857,8 +863,16 @@ export default function ApplicationChat({ me }) {
 
   /** ====== Toast + brauzer notification (yangi xabar) ====== */
   useEffect(() => {
-    if (!me || !chatKey || messages.length === 0) return;
-    const last = messages[messages.length - 1];
+    if (!me || !chatKey || loadingMessages) return;
+    const last = messages.length > 0 ? messages[messages.length - 1] : null;
+
+    if (lastChatKeyRef.current !== chatKey) {
+      lastChatKeyRef.current = chatKey;
+      lastMessageRef.current = last;
+      return;
+    }
+
+    if (!last) return;
     const prev = lastMessageRef.current;
 
     if (!prev) {
@@ -892,7 +906,7 @@ export default function ApplicationChat({ me }) {
         // ignore
       }
     }
-  }, [messages, chatKey, me, activeEmployee]);
+  }, [messages, chatKey, loadingMessages, me, activeEmployee]);
 
   /** ====== Toast auto-hide ====== */
   useEffect(() => {
@@ -1139,7 +1153,10 @@ export default function ApplicationChat({ me }) {
             const bubbleExtra = isMe ? "rounded-br-sm" : "rounded-bl-sm";
 
             const reactions = msg.reactions || {};
-            const hasReactions = Object.keys(reactions).length > 0;
+            const activeReactions = Object.entries(reactions).filter(
+              ([, users]) => Array.isArray(users) && users.length > 0
+            );
+            const hasReactions = activeReactions.length > 0;
 
             return (
               <div
@@ -1189,7 +1206,7 @@ export default function ApplicationChat({ me }) {
                         {formatTime(msg.createdAt)}
                       </div>
                     </div>
-                    <MessageContent msg={msg} />
+                    <MessageContent msg={msg} isMe={isMe} />
 
                     <div className="flex items-center gap-2 mt-1">
                       <div className="flex gap-1">
@@ -1228,7 +1245,7 @@ export default function ApplicationChat({ me }) {
 
                     {hasReactions && (
                       <div className="mt-1 flex flex-wrap gap-1 text-[9px] opacity-75">
-                        {Object.entries(reactions).map(([emoji, users]) => (
+                        {activeReactions.map(([emoji, users]) => (
                           <span
                             key={emoji}
                             className="inline-flex items-center gap-1 rounded-full bg-black/10 px-1.5 py-0.5"

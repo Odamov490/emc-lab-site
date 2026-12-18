@@ -9,8 +9,18 @@ export default async function handler(req, res) {
     return res.status(500).json({ ok: false, error: "Missing Telegram env vars" });
   }
 
+  let controller;
+  let t;
   try {
-    const { name, email, phone, test, message } = req.body || {};
+    let body = req.body || {};
+    if (typeof body === "string") {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        return res.status(400).json({ ok: false, error: "Invalid JSON body" });
+      }
+    }
+    const { name, email, phone, message } = body;
 
     // Minimal validatsiya
     if (!name?.trim() || !email?.trim()) {
@@ -26,8 +36,8 @@ export default async function handler(req, res) {
       `💬 Xabar: ${message || "-"}`;
 
     // 10s timeout (ixtiyoriy)
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 10000);
+    controller = new AbortController();
+    t = setTimeout(() => controller.abort(), 10000);
 
     const tgResp = await fetch(
       `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
@@ -42,7 +52,6 @@ export default async function handler(req, res) {
         }),
       }
     );
-    clearTimeout(t);
 
     if (!tgResp.ok) {
       const errText = await tgResp.text();
@@ -52,5 +61,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true });
   } catch (e) {
     return res.status(500).json({ ok: false, error: e?.message || "Server error" });
+  } finally {
+    if (t) clearTimeout(t);
   }
 }

@@ -12,6 +12,13 @@ function fmtUpdatedAt(s) {
   }
 }
 
+function extractText(val) {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "object") return `${val.uz || ""} ${val.ru || ""}`;
+  return String(val);
+}
+
 export default function News() {
   const [data, setData] = useState(null);
   const [q, setQ] = useState("");
@@ -39,13 +46,27 @@ export default function News() {
     };
   }, []);
 
-  const items = Array.isArray(data?.items) ? data.items : [];
+  const items = useMemo(() => {
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === "object" && (data.tg_id || data.title || data.text)) {
+      return [data];
+    }
+    return [];
+  }, [data]);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return items;
     return items.filter((it) => {
-      const t = `${it?.title || ""}\n${it?.text || ""}`.toLowerCase();
+      const t = [
+        extractText(it?.title),
+        extractText(it?.text),
+        extractText(it?.title_ru),
+        extractText(it?.text_ru),
+      ]
+        .join("\n")
+        .toLowerCase();
       return t.includes(s);
     });
   }, [items, q]);
@@ -57,9 +78,11 @@ export default function News() {
           <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
             Yangiliklar
           </h1>
-          <div className="mt-2 text-sm opacity-70">
-            • Yangilandi: {fmtUpdatedAt(data?.updated_at)}
-          </div>
+          {data?.updated_at ? (
+            <div className="mt-2 text-sm opacity-70">
+              • Yangilandi: {fmtUpdatedAt(data.updated_at)}
+            </div>
+          ) : null}
         </div>
 
         <div className="w-full md:w-[360px]">
@@ -79,8 +102,8 @@ export default function News() {
       ) : null}
 
       <section className="mt-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {filtered.map((item) => (
-          <NewsCard key={item?.tg_id || item?.url || Math.random()} item={item} />
+        {filtered.map((item, idx) => (
+          <NewsCard key={item?.tg_id || item?.url || idx} item={item} />
         ))}
       </section>
 

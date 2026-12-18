@@ -32,6 +32,15 @@ export default function AudioCall({ me, peer }) {
   const callUnsubRef = useRef(null);
   const iceUnsubRef = useRef(null);
   const timerRef = useRef(null);
+  const statusRef = useRef("idle");
+  const roleRef = useRef(null);
+  const callSessionIdRef = useRef(null);
+  const pendingIceRef = useRef([]);
+
+  const setCallStatus = (next) => {
+    statusRef.current = next;
+    setStatus(next);
+  };
 
   // Xona ID: call_userA_userB
   const roomId = useMemo(() => {
@@ -65,6 +74,19 @@ export default function AudioCall({ me, peer }) {
     return `${m}:${s}`;
   };
 
+  const flushPendingIce = async (pc) => {
+    if (!pc || !pendingIceRef.current.length) return;
+    const queued = [...pendingIceRef.current];
+    pendingIceRef.current = [];
+    for (const c of queued) {
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(c));
+      } catch (e) {
+        console.error("flush addIceCandidate error:", e);
+      }
+    }
+  };
+
   // RTCPeerConnection + mic
   const createPeerConnection = async (role) => {
     setError("");
@@ -73,14 +95,16 @@ export default function AudioCall({ me, peer }) {
       return null;
     }
 
-    const pc = new RTCPeerConnection({ iceServers });
-    pcRef.current = pc;
+    roleRef.current = role;
 
-    // lokal audio
+    // lokal audio (avval mikrofon ruxsatini olamiz)
     const localStream = await navigator.mediaDevices.getUserMedia({
       audio: true,
     });
     localStreamRef.current = localStream;
+
+    const pc = new RTCPeerConnection({ iceServers });
+    pcRef.current = pc;
     localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
 
     // remote audio
@@ -98,6 +122,7 @@ export default function AudioCall({ me, peer }) {
         const iceRef = collection(db, "calls", roomId, "ice");
         await addDoc(iceRef, {
           from: role, // "caller" | "callee"
+          sessionId: callSessionIdRef.current || null,
           candidate: event.candidate.toJSON(), // JSON friendly
           createdAt: Date.now(),
         });
@@ -116,7 +141,10 @@ export default function AudioCall({ me, peer }) {
   };
 
   const endCallLocal = () => {
-    setStatus("idle");
+    setCallStatus("idle");
+    roleRef.current = null;
+    callSessionIdRef.current = null;
+    pendingIceRef.current = [];
     setIncoming(null);
     setError("");
     clearTimer();
@@ -150,6 +178,10 @@ export default function AudioCall({ me, peer }) {
   const startCall = async () => {
     if (!me || !peer || !roomId) return;
     try {
+      const sessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      callSessionIdRef.current = sessionId;
+      pendingIceRef.current = [];
+
       const pc = await createPeerConnection("caller");
       if (!pc) return;
 
@@ -158,16 +190,17 @@ export default function AudioCall({ me, peer }) {
 
       const callRef = doc(db, "calls", roomId);
       await setDoc(callRef, {
+        sessionId,
         callerId: me.id,
         callerName: me.fullname || "Foydalanuvchi",
         calleeId: peer.id,
         calleeName: peer.fullname || "Foydalanuvchi",
-        offer, // obyekt holida
+        offer: { type: offer.type, sdp: offer.sdp },
         status: "calling",
         createdAt: Date.now(),
       });
 
-      setStatus("calling");
+      setCallStatus("calling");
     } catch (e) {
       console.error("startCall error:", e);
       setError("Qo‘ng‘iroqni boshlashda xato.");
@@ -189,13 +222,14 @@ export default function AudioCall({ me, peer }) {
       if (
         data.calleeId === me.id &&
         data.status === "calling" &&
-        status === "idle"
+        statusRef.current === "idle"
       ) {
+        callSessionIdRef.current = data.sessionId || null;
         setIncoming({
           callerId: data.callerId,
           callerName: data.callerName,
         });
-        setStatus("ringing");
+        setCallStatus("ringing");
       }
 
       // Caller tomoni: answer kelganda
@@ -203,11 +237,12 @@ export default function AudioCall({ me, peer }) {
         data.callerId === me.id &&
         data.answer &&
         pcRef.current &&
-        status === "calling"
+        statusRef.current === "calling"
       ) {
         try {
           await pcRef.current.setRemoteDescription(data.answer);
-          setStatus("in-call");
+          await flushPendingIce(pcRef.current);
+          setCallStatus("in-call");
           startTimer();
         } catch (e) {
           console.error("setRemoteDescription(answer) error:", e);
@@ -217,7 +252,7 @@ export default function AudioCall({ me, peer }) {
       }
 
       // Ended
-      if (data.status === "ended" && status !== "idle") {
+      if (data.status === "ended" && statusRef.current !== "idle") {
         endCallLocal();
       }
     });
@@ -231,6 +266,18 @@ export default function AudioCall({ me, peer }) {
         if (change.type !== "added") return;
         const data = change.doc.data();
         if (!data.candidate) return;
+        if (data.from && data.from === roleRef.current) return;
+        if (
+          callSessionIdRef.current &&
+          data.sessionId &&
+          data.sessionId !== callSessionIdRef.current
+        ) {
+          return;
+        }
+        if (!pc.remoteDescription) {
+          pendingIceRef.current.push(data.candidate);
+          return;
+        }
         try {
           const candidate = new RTCIceCandidate(data.candidate);
           pc.addIceCandidate(candidate);
@@ -259,7 +306,7 @@ export default function AudioCall({ me, peer }) {
       const snap = await getDoc(callRef);
       if (!snap.exists()) {
         setError("Qo‘ng‘iroq topilmadi.");
-        setStatus("idle");
+        setCallStatus("idle");
         setIncoming(null);
         return;
       }
@@ -269,19 +316,23 @@ export default function AudioCall({ me, peer }) {
         return;
       }
 
+      callSessionIdRef.current = data.sessionId || null;
+      pendingIceRef.current = [];
+
       const pc = await createPeerConnection("callee");
       if (!pc) return;
 
       await pc.setRemoteDescription(data.offer);
+      await flushPendingIce(pc);
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
 
       await updateDoc(callRef, {
-        answer, // obyekt
+        answer: { type: answer.type, sdp: answer.sdp },
         status: "in-call",
       });
 
-      setStatus("in-call");
+      setCallStatus("in-call");
       setIncoming(null);
       startTimer();
     } catch (e) {
